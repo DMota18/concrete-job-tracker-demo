@@ -241,6 +241,7 @@ def submit():
         return jsonify({"status": "error", "message": str(e)}), 500
 
     log.info("inserted lead #%s (%s)", lead_id, lead.get("name"))
+    _geocode_lead(lead_id, lead)
     send_new_lead_email(lead, lead_id)
     return jsonify({"status": "ok", "id": lead_id, "warnings": lead["_warnings"]}), 201
 
@@ -519,6 +520,36 @@ def _geo_query(address) -> str | None:
     return address if has_state else f"{address}, MA"
 
 
+def _geo_address(lead: dict) -> str | None:
+    """Street line plus city and ZIP when they were sent as separate fields
+    (the website form does) and aren't already part of the typed address."""
+    address = (lead.get("address") or "").strip()
+    if not address:
+        return None
+    parts = [address]
+    for extra in (lead.get("city"), lead.get("zip")):
+        extra = str(extra).strip() if extra else ""
+        if extra and extra.lower() not in address.lower():
+            parts.append(extra)
+    return ", ".join(parts)
+
+
+def _geocode_lead(lead_id: int, lead: dict) -> None:
+    """Pin a lead on the jobs map. Best-effort: a failed lookup leaves it
+    unpinned and is logged, but never turns a saved lead into an error (for
+    the webhook, an error reply would make the form service retry and
+    duplicate the lead). MA assumed when the address names no state."""
+    query = _geo_query(_geo_address(lead))
+    if not query:
+        return
+    try:
+        coords = geocode(query)
+        if coords:
+            db.set_lead_location(lead_id, coords[0], coords[1])
+    except Exception:  # noqa: BLE001 - the map pin must never block a saved lead
+        log.exception("could not save map location for lead %s", lead_id)
+
+
 @app.post("/leads")
 def lead_create():
     lead = {
@@ -535,13 +566,7 @@ def lead_create():
         "notes": _f("notes"),
     }
     lead_id = db.insert_lead(lead)
-    # Geocode for the jobs map (best-effort; never blocks save). MA assumed
-    # when the typed address names no state.
-    query = _geo_query(lead["address"])
-    if query:
-        coords = geocode(query)
-        if coords:
-            db.set_lead_location(lead_id, coords[0], coords[1])
+    _geocode_lead(lead_id, lead)
     flash(f"Lead #{lead_id} saved.")
     return redirect(url_for("lead_detail", lead_id=lead_id))
 
@@ -606,11 +631,7 @@ def reseal_create():
         "notes": " · ".join(note_bits) or None,
     }
     lead_id = db.insert_lead(lead)
-    query = _geo_query(lead["address"])
-    if query:
-        coords = geocode(query)
-        if coords:
-            db.set_lead_location(lead_id, coords[0], coords[1])
+    _geocode_lead(lead_id, lead)
     flash(f"Reseal lead #{lead_id} saved.")
     return redirect(url_for("lead_detail", lead_id=lead_id))
 
@@ -655,12 +676,10 @@ def lead_update(lead_id: int):
         "notes": _f("notes"),
     }
     db.update_lead(lead_id, data)
-    # Re-geocode only if the address changed (MA assumed when no state named).
-    query = _geo_query(data["address"])
-    if query and data["address"] != before.get("address"):
-        coords = geocode(query)
-        if coords:
-            db.set_lead_location(lead_id, coords[0], coords[1])
+    # Re-pin if the address changed, or if this lead never got a pin (city/ZIP
+    # aren't editable, so the saved ones are kept for the lookup).
+    if data["address"] != before.get("address") or before.get("latitude") is None:
+        _geocode_lead(lead_id, {**before, **data})
     flash(f"Lead #{lead_id} updated.")
     return redirect(url_for("lead_detail", lead_id=lead_id))
 

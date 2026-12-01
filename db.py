@@ -285,6 +285,21 @@ def set_lead_location(lead_id: int, lat: float, lng: float) -> None:
         )
 
 
+def leads_missing_location() -> list[dict]:
+    """Leads with an address but no map coordinates yet (see geocode_missing.py)."""
+    with _conn() as con:
+        return _rows(
+            con.execute(
+                """
+                SELECT id, address, city, zip FROM leads
+                 WHERE (latitude IS NULL OR longitude IS NULL)
+                   AND address IS NOT NULL AND TRIM(address) <> ''
+                 ORDER BY id
+                """
+            )
+        )
+
+
 def job_locations() -> list[dict]:
     """Every job that has coordinates (via its lead's geocoded address), for
     the map. One pin per job."""

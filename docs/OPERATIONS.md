@@ -146,7 +146,17 @@ insensitive, so form fields don't need renaming; extend the alias maps in
 `mappings.py` for new wordings.
 
 New leads with an address are geocoded (OpenStreetMap Nominatim, best-effort)
-so they appear on the work map; a geocoding failure never blocks the save.
+so they appear on the work map, whether they arrive from the website form or are
+typed in. When the form sends city and ZIP as separate fields, they're added to
+the lookup. A geocoding failure never blocks the save; editing a lead that has no
+pin retries the lookup.
+
+To pin older leads that were saved without a map location (website leads from
+before December 2026 were never geocoded), run once from the app folder:
+
+```bash
+.venv/bin/python geocode_missing.py    # skips leads already pinned; safe to re-run
+```
 
 ---
 

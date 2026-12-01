@@ -3,8 +3,8 @@
 [![CI](https://github.com/DMota18/concrete-job-tracker-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/DMota18/concrete-job-tracker-demo/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/backend-Python%203.11%2B%20·%20Flask-3776AB?logo=python&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/map-React%2018%20·%20TypeScript-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-91%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-~80%25-brightgreen)
+![Tests](https://img.shields.io/badge/tests-99%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-~83%25-brightgreen)
 ![License](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey)
 
 **The operating system for New England Stamped Concrete Corp.** — lead intake,
@@ -28,7 +28,7 @@ Concrete Tracker replaces all of it with one login:
 
 | | Feature | |
 |---|---------|---|
-| 📥 | **Automated lead intake** — the website form posts to a webhook; fields are fuzzy-matched, normalized (source → id, job type → allowed set), geocoded, and saved. No typing. | |
+| 📥 | **Automated lead intake** — the website form posts to a webhook; fields are fuzzy-matched and normalized (source → id, job type → allowed set), the lead is saved, then pinned on the work map from its street, city and ZIP. No typing, and a failed map lookup never loses a lead. | |
 | 🧾 | **Pipeline in four steps** — lead → quote → job → job specs, with foreign keys and derived fields (month, status transitions) handled automatically. | |
 | 🏗️ | **Drag-to-schedule build board** — cards flow *Ready to form → Ready to pour → Poured*, dragged onto a week calendar; pours get a time. A signed job appears on the board by itself. | |
 | 🗺️ | **Work-area map** — a React/TypeScript + Leaflet island showing every job as a pin, colored by **build phase** (to-form / to-pour / to-complete / reseal), read live from the board and fed by a Flask JSON API. | |
@@ -100,7 +100,7 @@ Design decisions worth knowing (the "why" behind the shape):
 
 - **CI on every push** — ruff (lint + format), mypy, pytest, and a Node job
   that type-checks and builds the front-end (`.github/workflows/ci.yml`).
-- **91 automated tests, ~80% coverage** (enforced in CI) across the
+- **99 automated tests, ~83% coverage** (enforced in CI) across the
   field-mapping engine, webhook, login/CSRF security, both data stores, the
   scheduling state machine, the quote→job→board→map cascade, marketing reports,
   geocoding, and the map API — mocked where appropriate, real SQLite where it
@@ -138,6 +138,7 @@ db.py                  analytics store (SQLite) + CSV/PostgreSQL exports
 schedule_db.py         operations store: board lanes, calendar, state machine
 mappings.py            form-field fuzzy matching + normalization maps
 geocode.py             best-effort address → lat/lng (OpenStreetMap)
+geocode_missing.py     one-time catch-up: pin older leads that have no map location
 notify.py              optional new-lead email
 config.py              env-based configuration (.env supported)
 seed_demo.py           fictional demo dataset (guarded against real data)
@@ -148,7 +149,7 @@ templates/             server-rendered UI
 backup.py              automated SQLite snapshots (startup + systemd timer)
 deploy/setup.sh        one-command Ubuntu deploy (systemd + nginx)
 docs/                  operations manual + Lightsail deploy guide + screenshots
-test_*.py              91 tests: mapping, auth, stores, board, map, reports…
+test_*.py              99 tests: mapping, auth, stores, board, map, reports…
 ```
 
 ## Design decisions
