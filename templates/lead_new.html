@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}New lead{% endblock %}
+{% block body %}
+<h1>New lead <span class="muted" style="font-size:14px">— Step 1</span></h1>
+<form method="post" action="{{ url_for('lead_create') }}" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row">
+    <div><label>Name</label><input name="name" autofocus></div>
+    <div><label>Phone</label><input name="phone"></div>
+  </div>
+  <div class="row">
+    <div><label>Email</label><input type="email" name="email"></div>
+  </div>
+  <div class="row">
+    <div><label>Address <span class="muted">(MA assumed if no state)</span></label>
+      <input name="address" placeholder="18 Oak Lane, Worcester"></div>
+  </div>
+  <div class="row">
+    <div><label>Job type</label>
+      <select name="job_type">{% for j in job_types %}<option>{{ j }}</option>{% endfor %}</select></div>
+    <div><label>Concrete type</label>
+      <select name="concrete_type">{% for c in concrete_types %}<option>{{ c }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="row"><div><label>Work request / scope</label><textarea name="work_request"
+        placeholder="What the customer is asking for and the work to be done"></textarea></div></div>
+
+  <h2 style="font-size:15px;margin:18px 0 6px">Source &amp; status</h2>
+  <div class="row">
+    <div><label>How did they find us? (source)</label>
+      <select name="source_id">
+        <option value="">— none —</option>
+        {% for id, name in sources %}<option value="{{ id }}">{{ id }} · {{ name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Status</label>
+      <select name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></div>
+    <div><label>Date</label><input type="date" name="created_at" value="{{ today }}"></div>
+  </div>
+  <div class="row"><div><label>Internal notes</label><textarea name="notes"></textarea></div></div>
+  <button type="submit">Save lead</button>
+  <a class="btn ghost" href="{{ url_for('index') }}">Cancel</a>
+</form>
+{% endblock %}

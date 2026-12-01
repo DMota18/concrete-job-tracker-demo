@@ -1,0 +1,6 @@
+Flask>=3.0,<4.0
+Flask-WTF>=1.2          # CSRF protection
+Flask-Limiter>=3.5      # login rate limiting
+gunicorn>=21.2
+python-dotenv>=1.0
+# Data is stored in SQLite (Python's built-in sqlite3) — no DB driver needed.

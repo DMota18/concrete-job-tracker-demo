@@ -1,0 +1,8 @@
+# Portfolio/demo landing page — indexing intentionally disabled while it lives
+# as a code artifact (the page itself also carries a noindex meta tag). To take
+# it live for search, remove the noindex meta in index.html and replace the
+# Disallow below with "Allow: /".
+User-agent: *
+Disallow: /
+
+Sitemap: https://www.example.com/sitemap.xml

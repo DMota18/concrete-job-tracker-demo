@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}New reseal{% endblock %}
+{% block body %}
+<h1>New reseal <span class="muted" style="font-size:14px">— quick intake</span></h1>
+<p class="muted" style="margin-top:-8px">
+  A reseal is logged as a lead with job type <strong>reseal</strong>. Square footage
+  and the existing finish are captured up front (they drive the quote) and saved to
+  the lead's notes.
+</p>
+<form method="post" action="{{ url_for('reseal_create') }}" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row">
+    <div><label>Customer name</label><input name="name" value="{{ prefill.name or '' }}" autofocus></div>
+    <div><label>Phone</label><input name="phone" value="{{ prefill.phone or '' }}"></div>
+  </div>
+  <div class="row">
+    <div><label>Address</label><input name="address" value="{{ prefill.address or '' }}"></div>
+  </div>
+  <div class="row">
+    <div><label>Approx. square footage</label><input name="square_footage" placeholder="900"></div>
+    <div><label>Existing finish</label>
+      <select name="existing_finish">
+        <option value="">— unknown —</option>
+        <option>stamped</option>
+        <option>plain</option>
+        <option>exposed aggregate</option>
+      </select></div>
+    <div><label>Concrete type</label>
+      <select name="concrete_type">{% for c in concrete_types %}<option>{{ c }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="row">
+    <div><label>Source</label>
+      <select name="source_id">
+        <option value="">— none —</option>
+        {% for id, name in sources %}<option value="{{ id }}" {{ 'selected' if prefill.source_id == id }}>{{ id }} · {{ name }}</option>{% endfor %}
+      </select></div>
+  </div>
+  <div class="row"><div><label>Notes</label><textarea name="notes" placeholder="Last sealed ~3 yrs ago, some fading…"></textarea></div></div>
+  <button type="submit">Save reseal</button>
+  <a class="btn ghost" href="{{ url_for('index') }}">Cancel</a>
+</form>
+{% endblock %}

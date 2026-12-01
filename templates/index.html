@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block body %}
+<div style="display:flex;justify-content:space-between;align-items:center">
+  <h1>Dashboard</h1>
+  <div style="font-size:13px;text-align:right">
+    <div>
+      Export:
+      <a href="{{ url_for('export_csv', kind='leads') }}">leads.csv</a> ·
+      <a href="{{ url_for('export_csv', kind='jobs') }}">jobs.csv</a> ·
+      <a href="{{ url_for('export_postgres_sql') }}">to PostgreSQL (.sql)</a>
+    </div>
+    <form method="post" action="{{ url_for('backup_now') }}" style="margin-top:4px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span class="muted">Backup:
+        {% if last_backup %}last {{ last_backup.strftime('%Y-%m-%d %H:%M') }}{% else %}none yet{% endif %}
+      </span>
+      <button class="linkbtn" type="submit">Back up now</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="grid">
+    <div class="stat"><div class="n">{{ counts.new }}</div><div class="l">New</div></div>
+    <div class="stat"><div class="n">{{ counts.quote_sent }}</div><div class="l">Quote sent</div></div>
+    <div class="stat"><div class="n">{{ counts.won }}</div><div class="l">Won</div></div>
+    <div class="stat"><div class="n">{{ counts.lost }}</div><div class="l">Lost</div></div>
+    <div class="stat"><div class="n">{{ counts.jobs }}</div><div class="l">Jobs</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <h2 style="margin:0">Leads{% if q %} · search “{{ q }}”{% endif %}</h2>
+    <div style="display:flex;gap:8px;align-items:center">
+      <form method="get" action="{{ url_for('index') }}" style="display:flex;gap:6px">
+        <input name="q" value="{{ q or '' }}" placeholder="Search name, phone, address…"
+               style="width:220px" autocomplete="off">
+        <button class="btn ghost" type="submit">Search</button>
+        {% if q %}<a class="btn ghost" href="{{ url_for('index') }}">Clear</a>{% endif %}
+      </form>
+      <a class="btn ghost" href="{{ url_for('reseal_new') }}">Reseal</a>
+      <a class="btn" href="{{ url_for('lead_new') }}">+ New lead</a>
+    </div>
+  </div>
+  <table style="margin-top:12px">
+    <thead><tr><th>#</th><th>Customer</th><th>Project</th><th>Source</th><th>Status</th><th>Added</th><th></th></tr></thead>
+    <tbody>
+      {% for l in leads %}
+      <tr>
+        <td>{{ l.id }}</td>
+        <td><a href="{{ url_for('lead_detail', lead_id=l.id) }}">{{ l.name or '(no name)' }}</a>
+            <div class="muted">{{ l.phone or '' }}</div></td>
+        <td>{{ l.job_type or '—' }}{% if l.concrete_type and l.concrete_type != 'not specified' %}
+            <span class="muted">· {{ l.concrete_type }}</span>{% endif %}</td>
+        <td>{{ l.source_name or '—' }}</td>
+        <td><span class="badge b-{{ l.status }}">{{ l.status }}</span></td>
+        <td class="muted">{{ l.created_at }}</td>
+        <td><a class="muted" href="{{ url_for('lead_edit', lead_id=l.id) }}">Edit</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="muted" style="text-align:center;padding:24px">
+        {% if q %}No leads match “{{ q }}”.{% else %}No leads yet. <a href="{{ url_for('lead_new') }}">Add one →</a>{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

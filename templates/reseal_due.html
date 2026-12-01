@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Reseals due{% endblock %}
+{% block body %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+  <h1 style="margin:0">Reseals due</h1>
+  <div style="font-size:13px">
+    Sealed over
+    {% for m in [18, 24, 30, 36] %}
+      {% if m == months %}<strong>{{ m }} mo</strong>{% else %}<a href="{{ url_for('reseals_due', months=m) }}">{{ m }} mo</a>{% endif %}{% if not loop.last %} · {% endif %}
+    {% endfor %}
+    ago
+  </div>
+</div>
+<p class="muted" style="margin-top:4px">
+  Customers whose most-recent sealed job is {{ months }}+ months old — a ready call list.
+  Sealer typically wears in 2–3 years, so these are due for a reseal offer. Most overdue first.
+</p>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>Customer</th><th>Phone</th><th>Address</th><th>Last sealed</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for r in candidates %}
+      <tr>
+        <td><a href="{{ url_for('lead_detail', lead_id=r.lead_id) }}">{{ r.customer or '(no name)' }}</a></td>
+        <td>{{ r.phone or '—' }}</td>
+        <td class="muted">{{ [r.address, r.city, r.zip]|select|join(', ') or '—' }}</td>
+        <td>{{ r.last_seal }}
+          {% if r.months_since is not none %}<span class="muted">· {{ r.months_since }} mo ago</span>{% endif %}</td>
+        <td><a class="btn ghost" href="{{ url_for('reseal_new') }}?from={{ r.lead_id }}">Start reseal →</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted" style="text-align:center;padding:24px">
+        No customers are {{ months }}+ months past their last seal yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if candidates %}<p class="muted" style="font-size:12px;margin:10px 0 0">
+    {{ candidates|length }} customer{{ '' if candidates|length == 1 else 's' }} due ·
+    "Start reseal" pre-fills a new reseal from that customer (marked as a repeat).</p>{% endif %}
+</div>
+{% endblock %}

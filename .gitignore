@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.pgtest/
+logfile
+*.log
+.pytest_cache/
+*.db
+schedule.db
+
+# Frontend (source is committed; built bundle in static/dist IS committed so
+# the server needs no Node; node_modules and caches are not)
+frontend/node_modules/
+frontend/tsconfig.tsbuildinfo
+.mypy_cache/
+.ruff_cache/
+.coverage

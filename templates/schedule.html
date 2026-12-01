@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Schedule{% endblock %}
+{% block body %}
+<style>
+  .board { display:grid; grid-template-columns: 300px 1fr; gap:16px; align-items:start; }
+  /* Lanes scroll inside their own column while the calendar stays pinned, so a
+     job deep in the list can be dragged straight onto a day without scrolling
+     the whole page. */
+  .lanescol { position:sticky; top:12px; max-height:calc(100vh - 24px); overflow-y:auto;
+              padding-right:6px; overscroll-behavior:contain; }
+  .calcol { position:sticky; top:12px; }
+  .lanescol::-webkit-scrollbar { width:8px; }
+  .lanescol::-webkit-scrollbar-thumb { background:#d6d3d1; border-radius:4px; }
+  @media (max-width:820px){
+    .board { grid-template-columns:1fr; }
+    .calcol { order:-1; position:static; }          /* calendar on top on phones */
+    .lanescol { position:static; max-height:55vh; }  /* jobs scroll below it */
+  }
+  .lane { margin-bottom:14px; }
+  .lane h3 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted);
+             margin:0 0 8px; display:flex; justify-content:space-between; }
+  .scard { background:#fff; border:1px solid var(--line); border-left:4px solid #a8a29e;
+           border-radius:8px; padding:9px 11px; margin-bottom:8px; font-size:14px; }
+  .scard.form { border-left-color:#6366f1; cursor:grab; }
+  .scard.pour { border-left-color:#3b82f6; cursor:grab; }
+  .scard.poured { border-left-color:#10b981; }
+  .scard .who { font-weight:600; }
+  .scard .cust { font-size:13px; margin-top:1px; }
+  .scard .meta { color:var(--muted); font-size:12px; margin-top:2px; }
+  .scard .acts { margin-top:7px; display:flex; gap:6px; flex-wrap:wrap; }
+  .scard .acts button, .scard .acts .lnk { font-size:12px; padding:4px 9px; }
+  .lnk { background:none;border:0;color:var(--muted);cursor:pointer;text-decoration:underline;padding:0; }
+  .cal { width:100%; border-collapse:collapse; table-layout:fixed; }
+  .cal th { border:1px solid var(--line); background:#faf9f8; padding:6px 4px; font-size:11px; }
+  .cal th.today { background:#fef3c7; }
+  .daycell { border:1px solid var(--line); vertical-align:top; height:120px; padding:4px;
+             transition:background .1s; }
+  .daycell.drop-hover { background:#fef3c7; outline:2px dashed #d97706; }
+  .ev { border-radius:5px; padding:2px 5px; margin-bottom:3px; font-size:11px; line-height:1.25; }
+  .ev.form { background:#e0e7ff; color:#3730a3; }
+  .ev.pour { background:#dbeafe; color:#1e40af; }
+  .weeknav a { text-decoration:none; color:var(--amber); font-weight:600; }
+  #timepop { position:fixed; display:none; z-index:50; background:#fff; border:1px solid #d6d3d1;
+             border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.15); padding:12px; width:170px; }
+</style>
+
+<h1>Build schedule <span class="muted" style="font-size:14px">— operations</span></h1>
+<p class="muted" style="margin-top:-8px">
+  Separate from the analytics database. Drag a card from <em>Ready to form</em> or
+  <em>Ready to pour</em> onto a day to schedule it. The <strong>formed</strong> date lives here only.
+</p>
+
+<div class="card" style="display:flex;gap:20px;flex-wrap:wrap">
+  {% for k in ['ready_to_form','ready_to_pour','poured','completed'] %}
+    <div class="stat"><div class="n">{{ counts.get(k, 0) }}</div>
+      <div class="l">{{ lane_label[k] }}</div></div>
+  {% endfor %}
+</div>
+
+<div class="board">
+  <!-- ===== Lanes (card sources) — scroll on their own so the calendar stays put ===== -->
+  <div class="lanescol">
+    {# Ready to form — draggable #}
+    <div class="lane">
+      <h3><span>Ready to form</span><span>{{ lanes.ready_to_form|length }}</span></h3>
+      {% for c in lanes.ready_to_form %}
+        <div class="scard form" draggable="true" data-id="{{ c.id }}" data-which="form"
+             ondragstart="dragstart(event)">
+          <div class="who">{{ c.address or '(no address)' }}</div>
+          <div class="cust">{{ c.customer or '—' }}</div>
+          <div class="meta">{{ c.job_type or '' }}{% if c.square_footage %} · {{ c.square_footage }} sf{% endif %}
+            {% if c.ref_job_id %} · job #{{ c.ref_job_id }}{% endif %}</div>
+          {% if c.form_day %}<div class="meta">📅 form {{ c.form_day }}</div>{% endif %}
+          <div class="acts">
+            <form method="post" action="{{ url_for('schedule_advance', sched_id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="to" value="formed"><input type="hidden" name="start" value="{{ start }}">
+              <button class="btn" {% if not c.form_day %}title="Drag onto a day first"{% endif %}>Forms finished →</button>
+            </form>
+          </div>
+        </div>
+      {% else %}<p class="muted" style="font-size:13px">Empty. Accepted jobs land here automatically.</p>{% endfor %}
+    </div>
+
+    {# Ready to pour — draggable #}
+    <div class="lane">
+      <h3><span>Ready to pour</span><span>{{ lanes.ready_to_pour|length }}</span></h3>
+      {% for c in lanes.ready_to_pour %}
+        <div class="scard pour" draggable="true" data-id="{{ c.id }}" data-which="pour"
+             ondragstart="dragstart(event)">
+          <div class="who">{{ c.address or '(no address)' }}</div>
+          <div class="cust">{{ c.customer or '—' }}</div>
+          <div class="meta">{{ c.job_type or '' }}{% if c.square_footage %} · {{ c.square_footage }} sf{% endif %}</div>
+          {% if c.pour_day %}<div class="meta">📅 pour {{ c.pour_day }}{% if c.pour_time %} @ {{ c.pour_time }}{% endif %}</div>{% endif %}
+          <div class="acts">
+            <form method="post" action="{{ url_for('schedule_advance', sched_id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="to" value="poured"><input type="hidden" name="start" value="{{ start }}">
+              <button class="btn">Poured →</button>
+            </form>
+            <form method="post" action="{{ url_for('schedule_revert', sched_id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="step" value="formed"><input type="hidden" name="start" value="{{ start }}">
+              <button class="lnk">undo form</button>
+            </form>
+          </div>
+        </div>
+      {% else %}<p class="muted" style="font-size:13px">Nothing waiting to pour.</p>{% endfor %}
+    </div>
+
+    {# Poured — static until completed #}
+    <div class="lane">
+      <h3><span>Poured</span><span>{{ lanes.poured|length }}</span></h3>
+      {% for c in lanes.poured %}
+        <div class="scard poured">
+          <div class="who">{{ c.address or '(no address)' }}</div>
+          <div class="cust">{{ c.customer or '—' }}</div>
+          {% if c.job_type or c.square_footage %}<div class="meta">{{ c.job_type or '' }}{% if c.square_footage %} · {{ c.square_footage }} sf{% endif %}</div>{% endif %}
+          <div class="meta">poured {{ c.pour_day or '' }}{% if c.pour_time %} @ {{ c.pour_time }}{% endif %}</div>
+          <div class="acts">
+            <form method="post" action="{{ url_for('schedule_advance', sched_id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="to" value="completed"><input type="hidden" name="start" value="{{ start }}">
+              <button class="btn">Completed ✓</button>
+            </form>
+            <form method="post" action="{{ url_for('schedule_revert', sched_id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="step" value="poured"><input type="hidden" name="start" value="{{ start }}">
+              <button class="lnk">undo pour</button>
+            </form>
+          </div>
+        </div>
+      {% else %}<p class="muted" style="font-size:13px">Nothing curing right now.</p>{% endfor %}
+    </div>
+  </div>
+
+  <!-- ===== Week calendar (drop targets) — pinned while the lanes scroll ===== -->
+  <div class="calcol">
+    <div class="weeknav" style="display:flex;justify-content:space-between;margin-bottom:8px">
+      <a href="{{ url_for('schedule_board', start=prev_week) }}">← prev</a>
+      <span class="muted">Week of {{ days[0] }}
+        {% if start != this_week %} · <a href="{{ url_for('schedule_board', start=this_week) }}">this week</a>{% endif %}</span>
+      <a href="{{ url_for('schedule_board', start=next_week) }}">next →</a>
+    </div>
+    <table class="cal">
+      <thead><tr>
+        {% for d in days %}
+          <th class="{{ 'today' if d == today else '' }}">
+            {{ ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][loop.index0] }}<br>{{ d[5:] }}
+          </th>
+        {% endfor %}
+      </tr></thead>
+      <tbody><tr>
+        {% for d in days %}
+          <td class="daycell" data-day="{{ d }}"
+              ondragover="allow(event)" ondragleave="leave(event)" ondrop="drop(event)">
+            {% for e in events[d]['form'] %}
+              <div class="ev form" title="Forming">🔨 {{ e.customer or '—' }}</div>
+            {% endfor %}
+            {% for e in events[d]['pour'] %}
+              <div class="ev pour" title="Pour">🧱 {{ e.pour_time or '' }} {{ e.customer or '—' }}</div>
+            {% endfor %}
+          </td>
+        {% endfor %}
+      </tr></tbody>
+    </table>
+    <p class="muted" style="font-size:12px;margin-top:8px">
+      🔨 forming (from Ready to form) · 🧱 pour (from Ready to pour). Drop a pour card and you'll be asked for a time.
+    </p>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <details>
+    <summary>+ Add a job manually</summary>
+    <form method="post" action="{{ url_for('schedule_create') }}" style="margin-top:12px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="start" value="{{ start }}">
+      <div class="row">
+        <div><label>Customer</label><input name="customer"></div>
+        <div><label>Address</label><input name="address"></div>
+        <div><label>Job type</label><input name="job_type" placeholder="driveway, patio…"></div>
+        <div><label>Square footage</label><input name="square_footage" placeholder="900"></div>
+      </div>
+      <div class="row"><div><label>Notes</label><textarea name="notes"></textarea></div></div>
+      <button type="submit">Add to Ready to form</button>
+    </form>
+  </details>
+</div>
+
+<!-- pour time popover -->
+<div id="timepop">
+  <label>Pour time <span class="muted" id="poursub"></span></label>
+  <input type="time" id="ptime" value="09:00" step="900">
+  <div style="margin-top:8px;display:flex;gap:6px">
+    <button class="btn" onclick="confirmTime()">Set pour</button>
+    <button class="lnk" onclick="document.getElementById('timepop').style.display='none'">cancel</button>
+  </div>
+</div>
+
+<script>
+  let pending = null;
+  function dragstart(e){
+    e.dataTransfer.setData('text/plain',
+      JSON.stringify({id:e.currentTarget.dataset.id, which:e.currentTarget.dataset.which}));
+  }
+  function allow(e){ e.preventDefault(); e.currentTarget.classList.add('drop-hover'); }
+  function leave(e){ e.currentTarget.classList.remove('drop-hover'); }
+  function drop(e){
+    e.preventDefault(); e.currentTarget.classList.remove('drop-hover');
+    const day = e.currentTarget.dataset.day;
+    let data; try { data = JSON.parse(e.dataTransfer.getData('text/plain')); } catch(_) { return; }
+    if(!data || !data.id) return;
+    if(data.which === 'pour'){ showTime(data.id, day, e.clientX, e.clientY); }
+    else { assign(data.id, 'form', day, null); }
+  }
+  function assign(id, which, day, time){
+    const fd = new FormData();
+    fd.append('which', which); fd.append('date', day);
+    if(time) fd.append('time', time);
+    const token = document.querySelector('meta[name=csrf-token]').content;
+    fetch(`/schedule/${id}/assign`, {method:'POST', body:fd, headers:{'X-CSRFToken': token}})
+      .then(r => r.json())
+      .then(j => { if(j.ok){ location.href = '/schedule?start={{ start }}'; }
+                   else { alert(j.error || 'Could not schedule'); } })
+      .catch(() => alert('Network error'));
+  }
+  function showTime(id, day, x, y){
+    pending = {id, day};
+    const p = document.getElementById('timepop');
+    p.style.left = Math.min(x, window.innerWidth - 190) + 'px';
+    p.style.top = (y + 8) + 'px';
+    p.style.display = 'block';
+    document.getElementById('poursub').textContent = day;
+  }
+  function confirmTime(){
+    if(!pending) return;
+    const t = document.getElementById('ptime').value || '09:00';
+    document.getElementById('timepop').style.display = 'none';
+    assign(pending.id, 'pour', pending.day, t);
+    pending = null;
+  }
+</script>
+{% endblock %}

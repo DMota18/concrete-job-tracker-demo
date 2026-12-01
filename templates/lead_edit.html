@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ lead.name or 'lead' }}{% endblock %}
+{% block body %}
+<p><a class="muted" href="{{ url_for('lead_detail', lead_id=lead.id) }}">← Back to lead</a></p>
+<h1>Edit lead #{{ lead.id }}</h1>
+
+<form method="post" action="{{ url_for('lead_update', lead_id=lead.id) }}" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row">
+    <div><label>Name</label><input name="name" value="{{ lead.name or '' }}" autofocus></div>
+    <div><label>Phone</label><input name="phone" value="{{ lead.phone or '' }}"></div>
+  </div>
+  <div class="row">
+    <div><label>Email</label><input type="email" name="email" value="{{ lead.email or '' }}"></div>
+  </div>
+  <div class="row">
+    <div><label>Address <span class="muted">(MA assumed if no state)</span></label>
+      <input name="address" value="{{ lead.address or '' }}"></div>
+  </div>
+  <div class="row">
+    <div><label>Job type</label>
+      <select name="job_type">
+        {% for j in job_types %}<option {{ 'selected' if lead.job_type == j }}>{{ j }}</option>{% endfor %}
+      </select></div>
+    <div><label>Concrete type</label>
+      <select name="concrete_type">
+        {% for c in concrete_types %}<option {{ 'selected' if lead.concrete_type == c }}>{{ c }}</option>{% endfor %}
+      </select></div>
+  </div>
+  <div class="row">
+    <div><label>Source</label>
+      <select name="source_id">
+        <option value="">— none —</option>
+        {% for id, name in sources %}<option value="{{ id }}" {{ 'selected' if lead.source_id == id }}>{{ id }} · {{ name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Status</label>
+      <select name="status">
+        {% for s in statuses %}<option {{ 'selected' if lead.status == s }}>{{ s }}</option>{% endfor %}
+      </select></div>
+    <div><label>Date</label><input type="date" name="created_at" value="{{ lead.created_at }}"></div>
+  </div>
+  <div class="row"><div><label>Work request / scope</label><textarea name="work_request">{{ lead.work_request or '' }}</textarea></div></div>
+  <div class="row"><div><label>Internal notes</label><textarea name="notes">{{ lead.notes or '' }}</textarea></div></div>
+  <button type="submit">Save changes</button>
+  <a class="btn ghost" href="{{ url_for('lead_detail', lead_id=lead.id) }}">Cancel</a>
+</form>
+
+<div class="card" style="border-color:#fecaca">
+  <h2 style="margin-top:0;color:#b91c1c">Danger zone</h2>
+  <p class="muted">Deleting this lead also deletes its quotes, jobs, job specs, and
+     any of its cards on the build schedule. This cannot be undone.</p>
+  <form method="post" action="{{ url_for('lead_delete', lead_id=lead.id) }}"
+        onsubmit="return confirm('Delete lead #{{ lead.id }} and everything under it? This cannot be undone.');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn danger">Delete lead #{{ lead.id }}</button>
+  </form>
+</div>
+{% endblock %}

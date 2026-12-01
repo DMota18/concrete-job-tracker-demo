@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card" style="border-color:#fcd34d;background:#fffbeb">
+  <h1>Finish setup</h1>
+  <p>The app can't reach the database yet:</p>
+  <pre style="white-space:pre-wrap;color:#92400e">{{ message }}</pre>
+  <p class="muted">Set the <code>PG*</code> vars in <code>.env</code> (see <code>.env.example</code>)
+     and confirm <code>schema_reference.sql</code> matches your tables.</p>
+</div>
+{% endblock %}

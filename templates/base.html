@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}NE Stamped Concrete · Tracker{% endblock %}</title>
+  {% if has_logo %}<link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">{% endif %}
+  <style>
+    :root { --amber:#b45309; --line:#e7e5e4; --ink:#1c1917; --muted:#78716c; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+           color:var(--ink); background:#f5f5f4; }
+    header { background:#fff; border-bottom:1px solid var(--line); }
+    header .bar { max-width:960px; margin:0 auto; padding:12px 20px; display:flex;
+                  align-items:center; gap:16px; }
+    header a.brand { font-weight:700; text-decoration:none; color:var(--ink); }
+    header nav a { color:var(--muted); text-decoration:none; margin-left:12px; }
+    main { max-width:960px; margin:0 auto; padding:24px 20px; }
+    h1 { font-size:22px; margin:0 0 16px; }
+    h2 { font-size:16px; margin:20px 0 10px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; }
+    label { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.04em;
+            color:var(--muted); margin:0 0 4px; }
+    input, select, textarea { width:100%; padding:8px 10px; border:1px solid #d6d3d1;
+            border-radius:7px; font:inherit; background:#fff; }
+    textarea { min-height:64px; }
+    .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:12px; }
+    button, .btn { display:inline-block; background:var(--amber); color:#fff; border:0;
+            border-radius:7px; padding:9px 16px; font:inherit; font-weight:600; cursor:pointer;
+            text-decoration:none; }
+    .btn.ghost { background:#fff; color:var(--ink); border:1px solid #d6d3d1; }
+    .btn.danger { background:#dc2626; }
+    .linkbtn { background:none; border:0; color:var(--muted); cursor:pointer;
+               font:inherit; text-decoration:underline; padding:0; }
+    .linkbtn.del:hover { color:#dc2626; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th { text-align:left; font-size:11px; text-transform:uppercase; color:var(--muted);
+         border-bottom:1px solid var(--line); padding:8px; }
+    td { padding:8px; border-bottom:1px solid #f5f5f4; }
+    .stat { text-align:center; }
+    .stat .n { font-size:26px; font-weight:700; }
+    .stat .l { font-size:11px; text-transform:uppercase; color:var(--muted); }
+    .badge { display:inline-block; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:600; }
+    .b-new{background:#e0f2fe;color:#075985} .b-quote_sent{background:#fef3c7;color:#92400e}
+    .b-won{background:#d1fae5;color:#065f46} .b-lost{background:#e7e5e4;color:#57534e}
+    .s-scheduled{background:#e7e5e4;color:#57534e} .s-formed{background:#e0e7ff;color:#3730a3}
+    .s-poured{background:#dbeafe;color:#1e40af} .s-sealed{background:#d1fae5;color:#065f46}
+    .datecell input{padding:5px 7px;font-size:13px}
+    .flash { background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46;
+             padding:10px 14px; border-radius:8px; margin-bottom:16px; }
+    .muted { color:var(--muted); }
+    details summary { cursor:pointer; font-weight:600; }
+  </style>
+</head>
+<body>
+  {% if demo_mode %}
+  <div style="background:#b45309;color:#fff;text-align:center;font-size:13px;font-weight:600;padding:6px 12px;letter-spacing:.02em">
+    DEMO — all customers, jobs and numbers here are fictional
+  </div>
+  {% endif %}
+  <header><div class="bar">
+    <a class="brand" href="{{ url_for('index') }}" style="display:flex;align-items:center;gap:10px">
+      {% if has_logo %}
+        <img src="{{ url_for('static', filename='img/logo.png') }}"
+             alt="New England Stamped Concrete Corp." style="height:44px;width:auto">
+      {% else %}
+        <span style="display:grid;place-items:center;width:32px;height:32px;border-radius:6px;background:var(--ink);color:#fff">▦</span>
+      {% endif %}
+      <span style="line-height:1.15">New England Stamped Concrete
+        <span class="muted" style="display:block;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.08em">Job Tracker</span>
+      </span>
+    </a>
+    <nav>
+      {% if session.get('user') %}
+        <a href="{{ url_for('index') }}">Dashboard</a>
+        <a href="{{ url_for('schedule_board') }}">Schedule</a>
+        <a href="{{ url_for('jobs_map') }}">Map</a>
+        <a href="{{ url_for('reports') }}">Reports</a>
+        <a href="{{ url_for('reseal_new') }}">Reseal</a>
+        <a href="{{ url_for('reseals_due') }}">Reseals due</a>
+        <a href="{{ url_for('lead_new') }}">+ New lead</a>
+        <a href="{{ url_for('logout') }}" style="margin-left:12px">Log out</a>
+      {% endif %}
+    </nav>
+  </div></header>
+  <main>
+    {% with messages = get_flashed_messages() %}
+      {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    {% block body %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Intake — {{ lead.name or 'Lead #' ~ lead.id }}</title>
+<style>
+  :root{--ink:#1c1917;--muted:#6b6b6b;--line:#d6d3d1;--amber:#b45309;--soft:#faf9f8}
+  *{box-sizing:border-box}
+  body{margin:0;background:#e7e5e4;color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+  .bar{position:sticky;top:0;background:#1c1917;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .bar a{color:#d6d3d1;text-decoration:none;font-size:13px}
+  .bar button{background:var(--amber);color:#fff;border:0;padding:9px 16px;border-radius:6px;font-weight:600;cursor:pointer}
+  .sheet{background:#fff;width:8.5in;min-height:11in;margin:20px auto;padding:0.5in;box-shadow:0 2px 14px rgba(0,0,0,.15)}
+  .lh{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid var(--amber);padding-bottom:10px;margin-bottom:14px}
+  .lh img{height:58px;width:auto}
+  .lh .co{text-align:right;font-size:13px;color:var(--muted)}
+  .lh .co .nm{font-size:18px;font-weight:800;color:var(--ink)}
+  h1.title{font-size:27px;letter-spacing:.02em;text-transform:uppercase;margin:0 0 10px}
+  .meta{display:flex;gap:26px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:9px 14px;margin-bottom:16px}
+  .meta .fld{margin:0}
+  .row{display:flex;gap:26px;flex-wrap:wrap}
+  .fld{flex:1;min-width:220px;margin-bottom:12px}
+  .fld label{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:2px}
+  .fld .v{border-bottom:1px solid var(--line);padding:4px 2px;min-height:28px;font-size:20px;font-weight:500}
+  .box{border:1px solid var(--line);border-radius:6px;padding:9px 12px;min-height:60px;background:var(--soft);white-space:pre-wrap;font-size:18px}
+  .sectlabel{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--amber);font-weight:700;margin:12px 0 5px}
+  .ft{margin-top:16px;border-top:1px solid var(--line);padding-top:8px;font-size:12px;color:var(--muted);text-align:center}
+  @media print{
+    body{background:#fff}
+    .bar{display:none}
+    .sheet{box-shadow:none;margin:0;width:auto;min-height:auto;padding:0}
+    @page{size:letter;margin:0.5in}
+  }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <a href="{{ url_for('lead_detail', lead_id=lead.id) }}">&larr; Back to lead</a>
+    <button onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <section class="sheet">
+    <div class="lh">
+      {% if has_logo %}<img src="{{ url_for('static', filename='img/logo.png') }}" alt="{{ company.name }}">
+      {% else %}<div class="nm" style="font-size:18px;font-weight:800">{{ company.name }}</div>{% endif %}
+      <div class="co">
+        <div class="nm">{{ company.name }}</div>
+        {% if company.location %}{{ company.location }}{% endif %}
+        {% if company.phone %}<br>{{ company.phone }}{% endif %}
+        {% if company.email %}<br>{{ company.email }}{% endif %}
+      </div>
+    </div>
+
+    <h1 class="title">Customer Intake</h1>
+    <div class="meta">
+      <div class="fld"><label>Date</label><div class="v">{{ lead.created_at or '' }}</div></div>
+      <div class="fld"><label>Source</label><div class="v">{{ lead.source_name or '—' }}</div></div>
+      <div class="fld"><label>Lead #</label><div class="v">{{ lead.id }}</div></div>
+    </div>
+
+    <div class="row">
+      <div class="fld"><label>Name</label><div class="v">{{ lead.name or '' }}</div></div>
+    </div>
+    <div class="row">
+      <div class="fld"><label>Phone number</label><div class="v">{{ number or '' }}</div></div>
+      <div class="fld"><label>Email</label><div class="v">{{ lead.email or '' }}</div></div>
+    </div>
+    <div class="row">
+      <div class="fld"><label>Address</label><div class="v">{{ address or '' }}</div></div>
+    </div>
+    <div class="row">
+      <div class="fld"><label>Job type</label><div class="v">{{ lead.job_type or '' }}</div></div>
+      <div class="fld"><label>Concrete type</label><div class="v">{{ lead.concrete_type or '' }}</div></div>
+    </div>
+
+    <div class="sectlabel">Work request / scope</div>
+    <div class="box">{{ lead.work_request or '' }}</div>
+
+    <div class="sectlabel">Office notes</div>
+    <div class="box">{{ lead.notes or '' }}</div>
+
+    <div class="ft">{{ company.name }}{% if company.location %} · {{ company.location }}{% endif %}</div>
+  </section>
+</body>
+</html>

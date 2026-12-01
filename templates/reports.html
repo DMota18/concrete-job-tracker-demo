@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block body %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+  <h1 style="margin:0">Marketing reports</h1>
+  <span class="muted" style="font-size:13px">Where leads come from, what converts, what pays.</span>
+</div>
+
+<div class="card">
+  <div class="grid">
+    <div class="stat"><div class="n">{{ summary.total_leads }}</div><div class="l">Leads</div></div>
+    <div class="stat"><div class="n">{{ summary.quoted }}</div><div class="l">Quoted</div></div>
+    <div class="stat"><div class="n">{{ summary.won }}</div><div class="l">Won</div></div>
+    <div class="stat"><div class="n">{{ summary.win_rate }}%</div><div class="l">Win rate</div></div>
+    <div class="stat"><div class="n">${{ summary.revenue|money }}</div><div class="l">Revenue booked</div></div>
+  </div>
+  <p class="muted" style="font-size:12px;margin:10px 0 0">
+    Win rate is won ÷ (won + lost) — leads still in the pipeline aren’t counted against you.
+  </p>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">By lead source</h2>
+  <table>
+    <thead>
+      <tr><th>Source</th><th>Leads</th><th>Won</th><th>Win rate</th><th>Revenue</th><th style="width:34%">Revenue share</th></tr>
+    </thead>
+    <tbody>
+      {% for s in sources %}
+      <tr>
+        <td>{{ s.source_id }} · {{ s.source }}</td>
+        <td>{{ s.leads }}</td>
+        <td>{{ s.won }}</td>
+        <td>{% if s.leads %}{{ s.win_rate }}%{% else %}—{% endif %}</td>
+        <td>${{ s.revenue|money }}</td>
+        <td>
+          <div style="background:#f5f5f4;border-radius:4px;height:14px;overflow:hidden">
+            <div style="height:100%;border-radius:4px;background:var(--amber);
+                        width:{{ (100 * s.revenue / top_revenue)|round(1) }}%"></div>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted" style="text-align:center;padding:24px">
+        No sources yet. Set a source on your leads and this fills in.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted" style="font-size:12px;margin:10px 0 0">
+    Revenue is the sum of booked job revenue for leads from each source. The bar shows each
+    channel’s share of the top-earning one.
+  </p>
+</div>
+{% endblock %}

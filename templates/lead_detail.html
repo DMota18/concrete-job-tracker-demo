@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}{{ lead.name or 'Lead' }}{% endblock %}
+{% block body %}
+<p><a class="muted" href="{{ url_for('index') }}">← Dashboard</a></p>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+  <h1 style="margin:0">{{ lead.name or '(no name)' }}
+      <span class="badge b-{{ lead.status }}">{{ lead.status }}</span></h1>
+  <div style="display:flex;gap:8px">
+    <a class="btn ghost" href="{{ url_for('lead_print', lead_id=lead.id) }}" target="_blank">🖨 Print intake</a>
+    <a class="btn ghost" href="{{ url_for('lead_edit', lead_id=lead.id) }}">Edit / delete lead</a>
+  </div>
+</div>
+<p class="muted">
+  {% set contact = [lead.phone, lead.mobile, lead.email]|select|join(' · ') %}
+  {% if contact %}{{ contact }}<br>{% endif %}
+  {{ [lead.address, lead.city, lead.zip]|select|join(', ') or 'no address' }} ·
+  {{ lead.job_type }}{% if lead.concrete_type %} · {{ lead.concrete_type }}{% endif %}
+  {% if lead.source_name %} · via {{ lead.source_name }}{% endif %}
+</p>
+{% if lead.work_request %}<p style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px"><strong>Work request:</strong> {{ lead.work_request }}</p>{% endif %}
+{% if lead.notes %}<p class="muted" style="background:#faf9f8;border:1px solid var(--line);border-radius:8px;padding:8px 12px">{{ lead.notes }}</p>{% endif %}
+
+<!-- ===== Step 2: Quotes ===== -->
+<div class="card">
+  <h2>Quotes</h2>
+  {% for q in quotes %}
+    <div data-record style="border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px">
+      <strong>${{ q.quote_amount|money }}</strong>
+      · sent {{ q.sent_date }}
+      · {% if q.accepted %}<span class="badge b-won">accepted {{ q.accepted_date or '' }}</span>
+        {% else %}<span class="badge b-quote_sent">pending</span>{% endif %}
+      {% if q.notes %}<div class="muted">{{ q.notes }}</div>{% endif %}
+      <div style="margin-top:6px;display:flex;gap:14px;align-items:center">
+        <details class="edit-toggle" style="flex:0"><summary class="muted" style="font-size:13px">Edit</summary></details>
+        <form method="post" action="{{ url_for('quote_delete', quote_id=q.id) }}"
+              onsubmit="return confirm('Delete this quote?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="lead_id" value="{{ lead.id }}">
+          <button class="linkbtn del" type="submit">Delete</button>
+        </form>
+      </div>
+      <form method="post" action="{{ url_for('quote_update', quote_id=q.id) }}" style="margin-top:8px;display:none" data-editform>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="lead_id" value="{{ lead.id }}">
+        <div class="row">
+          <div><label>Amount</label><input name="quote_amount" value="{{ q.quote_amount or '' }}"></div>
+          <div><label>Sent date</label><input type="date" name="sent_date" value="{{ q.sent_date or '' }}"></div>
+        </div>
+        <div class="row">
+          <div><label>Accepted?</label>
+            <select name="accepted"><option value="false" {{ 'selected' if not q.accepted }}>No — pending</option>
+              <option value="true" {{ 'selected' if q.accepted }}>Yes — accepted</option></select></div>
+          <div><label>Accepted date</label><input type="date" name="accepted_date" value="{{ q.accepted_date or '' }}"></div>
+        </div>
+        <div class="row"><div><label>Notes</label><textarea name="notes">{{ q.notes or '' }}</textarea></div></div>
+        <button type="submit">Save quote</button>
+      </form>
+    </div>
+  {% else %}<p class="muted">No quotes yet.</p>{% endfor %}
+
+  <details {% if not quotes %}open{% endif %}>
+    <summary>+ Add quote</summary>
+    <form method="post" action="{{ url_for('quote_create', lead_id=lead.id) }}" style="margin-top:12px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row">
+        <div><label>Amount (USD)</label><input name="quote_amount" placeholder="4500.00"></div>
+        <div><label>Sent date</label><input type="date" name="sent_date" value="{{ today }}"></div>
+      </div>
+      <div class="row">
+        <div><label>Accepted?</label>
+          <select name="accepted"><option value="false">No — pending</option>
+            <option value="true">Yes — accepted</option></select></div>
+        <div><label>Accepted date</label><input type="date" name="accepted_date" value="{{ today }}"></div>
+      </div>
+      <div class="row"><div><label>Notes / breakdown</label><textarea name="notes"></textarea></div></div>
+      <button type="submit">Save quote</button>
+    </form>
+  </details>
+</div>
+
+<!-- ===== Step 3: Jobs ===== -->
+<div class="card">
+  <h2>Jobs</h2>
+  {% for j in jobs %}
+    <div data-record style="border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px">
+      <strong>Job #{{ j.id }}</strong>
+      · contract {{ j.contract_date or '—' }} · poured {{ j.start_date or '—' }}
+      · sealed {{ j.completion_date or '—' }}
+      · revenue ${{ j.final_revenue|money }}
+      {% if j.month %}· {{ j.month }}{% endif %}
+      {% if j.notes %}<div class="muted">{{ j.notes }}</div>{% endif %}
+
+      <div style="margin-top:6px;display:flex;gap:14px;align-items:center">
+        <details class="edit-toggle" style="flex:0"><summary class="muted" style="font-size:13px">Edit job</summary></details>
+        <form method="post" action="{{ url_for('job_delete', job_id=j.id) }}"
+              onsubmit="return confirm('Delete Job #{{ j.id }} (and its schedule card)?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="lead_id" value="{{ lead.id }}">
+          <button class="linkbtn del" type="submit">Delete job</button>
+        </form>
+      </div>
+      <form method="post" action="{{ url_for('job_update', job_id=j.id) }}" style="margin-top:8px;display:none" data-editform>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="lead_id" value="{{ lead.id }}">
+        <div class="row">
+          <div><label>Final revenue</label><input name="final_revenue" value="{{ j.final_revenue or '' }}"></div>
+          <div><label>Month</label><select name="month"><option value="">— auto —</option>
+            {% for m in months %}<option {{ 'selected' if j.month == m }}>{{ m }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="row">
+          <div><label>Contract</label><input type="date" name="contract_date" value="{{ j.contract_date or '' }}"></div>
+          <div><label>Pour date</label><input type="date" name="start_date" value="{{ j.start_date or '' }}"></div>
+          <div><label>Seal date</label><input type="date" name="completion_date" value="{{ j.completion_date or '' }}"></div>
+        </div>
+        <div class="row"><div><label>Notes</label><textarea name="notes">{{ j.notes or '' }}</textarea></div></div>
+        <button type="submit">Save job</button>
+      </form>
+
+      <details style="margin-top:8px">
+        <summary>Job specs {% if specs[j.id] %}({{ specs[j.id]|length }}){% endif %}</summary>
+        {% for sp in specs[j.id] %}
+          <div class="muted" style="margin:6px 0;display:flex;justify-content:space-between;gap:10px">
+            <span>{{ sp.square_footage or '?' }} sf · {{ sp.concrete_company or 'company?' }} ·
+            sealer coats {{ sp.sealer_coats if sp.sealer_coats is not none else '?' }} ·
+            water in pool: {{ sp.water_in_pool or '—' }} ·
+            primer: {{ 'yes' if sp.penetration_primer else 'no' }} ·
+            xylene: {{ 'yes' if sp.xylene_used else 'no' }}</span>
+            <form method="post" action="{{ url_for('spec_delete', spec_id=sp.id) }}"
+                  onsubmit="return confirm('Delete these job specs?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="lead_id" value="{{ lead.id }}">
+              <button class="linkbtn del" type="submit">Delete</button>
+            </form>
+          </div>
+        {% endfor %}
+        <form method="post" action="{{ url_for('spec_create', job_id=j.id) }}" style="margin-top:8px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="lead_id" value="{{ lead.id }}">
+          <div class="row">
+            <div><label>Square footage</label><input name="square_footage"></div>
+            <div><label>Concrete company</label><input name="concrete_company"></div>
+            <div><label>Sealer coats</label><input name="sealer_coats"></div>
+          </div>
+          <div class="row">
+            <div><label>Water in pool</label>
+              <select name="water_in_pool">{% for w in water_in_pool %}<option>{{ w }}</option>{% endfor %}</select></div>
+            <div><label>Admixture type</label>
+              <select name="admixture_type">{% for a in admixtures %}
+                <option value="{{ a }}">{{ a or '— none —' }}</option>{% endfor %}</select></div>
+            <div><label>Admixture amount</label><input name="admixture_amount"></div>
+          </div>
+          <div class="row">
+            <div><label>Penetration primer</label>
+              <select name="penetration_primer"><option value="false">No</option><option value="true">Yes</option></select></div>
+            <div><label>Xylene used</label>
+              <select name="xylene_used"><option value="false">No</option><option value="true">Yes</option></select></div>
+          </div>
+          <div class="row"><div><label>Notes</label><textarea name="notes"></textarea></div></div>
+          <button type="submit">Save job specs</button>
+        </form>
+      </details>
+
+      <form method="post" action="{{ url_for('schedule_create') }}" style="margin-top:8px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="customer" value="{{ lead.name or '' }}">
+        <input type="hidden" name="address" value="{{ lead.address or '' }}">
+        <input type="hidden" name="job_type" value="{{ lead.job_type or '' }}">
+        <input type="hidden" name="ref_job_id" value="{{ j.id }}">
+        <button type="submit" class="btn ghost" style="padding:6px 12px">+ Add to build schedule</button>
+      </form>
+    </div>
+  {% else %}<p class="muted">No job yet. Accept a quote, then log the job below.</p>{% endfor %}
+
+  <details {% if not jobs %}open{% endif %}>
+    <summary>+ Add job</summary>
+    <form method="post" action="{{ url_for('job_create', lead_id=lead.id) }}" style="margin-top:12px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row">
+        <div><label>From quote</label>
+          <select name="quote_id">
+            <option value="">— none —</option>
+            {% for q in quotes %}<option value="{{ q.id }}">#{{ q.id }} · ${{ q.quote_amount|money }}</option>{% endfor %}
+          </select></div>
+        <div><label>Final revenue (USD)</label><input name="final_revenue" placeholder="11800.00"></div>
+      </div>
+      <div class="row">
+        <div><label>Contract date</label><input type="date" name="contract_date"></div>
+        <div><label>Pour date <span class="muted">(start_date)</span></label><input type="date" name="start_date"></div>
+        <div><label>Seal date <span class="muted">(completion_date)</span></label><input type="date" name="completion_date"></div>
+      </div>
+      <div class="row">
+        <div><label>Month <span class="muted">(auto from start/contract if blank)</span></label>
+          <select name="month"><option value="">— auto —</option>
+            {% for m in months %}<option>{{ m }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="row"><div><label>Notes</label><textarea name="notes"></textarea></div></div>
+      <button type="submit">Save job</button>
+    </form>
+  </details>
+</div>
+
+<script>
+  // Each "Edit" summary toggles the hidden inline form inside the same record card.
+  document.querySelectorAll('details.edit-toggle').forEach(function (d) {
+    var card = d.closest('[data-record]');
+    var form = card && card.querySelector('[data-editform]');
+    if (!form) return;
+    d.addEventListener('toggle', function () {
+      form.style.display = d.open ? 'block' : 'none';
+    });
+  });
+</script>
+{% endblock %}

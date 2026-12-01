@@ -1,0 +1,38 @@
+[project]
+name = "concrete-job-tracker"
+version = "1.0.0"
+description = "Lead intake, quoting, and a drag-to-schedule build board for a stamped concrete business"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, pep8-naming, pyupgrade, bugbear,
+# comprehensions, simplify.
+select = ["E", "F", "I", "N", "UP", "B", "C4", "SIM"]
+ignore = [
+    "E501",   # line length is handled by the formatter
+    "B008",   # Flask/Click patterns use calls in defaults
+]
+
+[tool.ruff.lint.per-file-ignores]
+"test_*.py" = ["S101"]  # asserts are expected in tests
+
+[tool.mypy]
+python_version = "3.11"
+warn_unused_ignores = true
+warn_redundant_casts = true
+ignore_missing_imports = true
+# Pragmatic: check our modules, not the templates or tests.
+files = ["app.py", "config.py", "db.py", "schedule_db.py", "mappings.py", "notify.py", "geocode.py", "seed_demo.py", "hash_password.py", "wsgi.py"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+
+[tool.coverage.run]
+omit = ["test_*.py", "conftest.py", "seed_demo.py", ".venv/*"]
+
+[tool.coverage.report]
+exclude_also = ["if __name__ == .__main__.:", "raise NotImplementedError"]

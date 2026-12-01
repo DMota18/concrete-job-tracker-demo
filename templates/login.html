@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div style="max-width:360px;margin:6vh auto">
+  {% if has_logo %}
+    <div style="text-align:center;margin-bottom:14px">
+      <img src="{{ url_for('static', filename='img/logo.png') }}"
+           alt="New England Stamped Concrete Corp." style="max-width:240px;height:auto">
+    </div>
+    <h1 style="text-align:center;font-size:17px;color:var(--muted);font-weight:600">Job Tracker — sign in</h1>
+  {% else %}
+    <h1 style="text-align:center">New England Stamped Concrete</h1>
+    <p class="muted" style="text-align:center;margin-top:-10px">Job Tracker — sign in</p>
+  {% endif %}
+  {% if default_pw %}
+    <div class="card" style="border-color:#fcd34d;background:#fffbeb;font-size:13px">
+      ⚠️ Using the default login <strong>admin / admin</strong>. Set
+      <code>APP_USERNAME</code> and <code>APP_PASSWORD</code> on the server before
+      going online.
+    </div>
+  {% endif %}
+  <form method="post" action="{{ url_for('login_post') }}{% if request.args.get('next') %}?next={{ request.args.get('next') }}{% endif %}"
+        class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div style="margin-bottom:12px">
+      <label>Username</label>
+      <input name="username" autofocus autocomplete="username">
+    </div>
+    <div style="margin-bottom:16px">
+      <label>Password</label>
+      <input type="password" name="password" autocomplete="current-password">
+    </div>
+    <button type="submit" style="width:100%">Sign in</button>
+  </form>
+</div>
+{% endblock %}

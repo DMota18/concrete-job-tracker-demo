@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Work map{% endblock %}
+{% block body %}
+<div style="display:flex;justify-content:space-between;align-items:center">
+  <h1>Work map</h1>
+  <span class="muted" style="font-size:13px">Every job with a geocoded address, pinned.</span>
+</div>
+
+<!-- Mount point for the React/TypeScript map island (see frontend/). -->
+<div id="map-root"
+     data-endpoint="{{ url_for('api_job_locations') }}"
+     style="height:70vh; border:1px solid var(--line); border-radius:12px; overflow:hidden">
+  <div class="muted" style="padding:24px">Loading map…</div>
+</div>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='dist/map.css') }}">
+<script type="module" src="{{ url_for('static', filename='dist/map.js') }}"></script>
+{% endblock %}
